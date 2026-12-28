@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Puzzle Rute Jalan: Bantu Mobil Pulang!</title>
+    <title>Puzzle Rute Jalan: 20 Level & 5 Jalur!</title>
     <!-- Tailwind CSS untuk tata letak responsif -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts -->
@@ -45,44 +45,45 @@
         .path-hover:hover {
             filter: brightness(1.08);
         }
-        /* Animasi modal */
         .modal-backdrop {
-            background: rgba(69, 26, 3, 0.6);
+            background: rgba(69, 26, 3, 0.65);
             backdrop-filter: blur(4px);
         }
     </style>
 </head>
-<body class="flex flex-col items-center justify-center p-3 sm:p-6">
+<body class="flex flex-col items-center justify-center p-3 sm:p-5">
 
     <!-- Kontainer Utama -->
     <div class="w-full max-w-2xl flex flex-col items-center">
         <!-- Header -->
-        <header class="text-center mb-4 w-full">
-            <h1 class="font-fun text-3xl sm:text-4xl font-bold text-orange-600 drop-shadow-sm">
+        <header class="text-center mb-3 w-full">
+            <h1 class="font-fun text-2xl sm:text-4xl font-bold text-orange-600 drop-shadow-sm">
                 🚗 PUZZLE RUTE JALAN 🏠
             </h1>
-            <p class="text-amber-900/80 text-sm sm:text-base mt-1 font-medium">
-                Pilih jalur <b>1</b>, <b>2</b>, atau <b>3</b> yang benar agar mobil oranye bisa sampai ke rumah!
+            <p class="text-amber-900/85 text-xs sm:text-sm mt-1 font-medium">
+                Ada <b>5 jalur</b>: <b>3 menuju rumah</b> (2 berintangan lubang/batu/jurang, 1 aman) &amp; <b>2 jalan buntu</b>!
             </p>
         </header>
 
         <!-- Panel Info Atas -->
-        <div class="w-full flex items-center justify-between bg-white/80 backdrop-blur border-2 border-amber-300 rounded-2xl px-4 py-2.5 mb-4 shadow-sm">
-            <div class="flex items-center gap-4">
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 bg-white/85 backdrop-blur border-2 border-amber-300 rounded-2xl px-3 sm:px-4 py-2.5 mb-3 shadow-sm">
+            <div class="flex items-center gap-3 sm:gap-5">
                 <div class="flex flex-col">
-                    <span class="text-[11px] uppercase tracking-wider text-amber-700 font-bold">Level</span>
-                    <span id="levelDisplay" class="font-fun text-xl text-orange-600 font-bold">1 / 3</span>
+                    <span class="text-[10px] uppercase tracking-wider text-amber-700 font-bold">Level</span>
+                    <select id="levelSelect" class="font-fun text-sm sm:text-base text-orange-600 font-bold bg-amber-50 border border-amber-300 rounded-lg px-2 py-0.5 outline-none cursor-pointer">
+                        <!-- Opsi 1-20 digenerate JS -->
+                    </select>
                 </div>
                 <div class="flex flex-col">
-                    <span class="text-[11px] uppercase tracking-wider text-amber-700 font-bold">Skor</span>
-                    <span id="scoreDisplay" class="font-fun text-xl text-emerald-600 font-bold">0</span>
+                    <span class="text-[10px] uppercase tracking-wider text-amber-700 font-bold">Skor</span>
+                    <span id="scoreDisplay" class="font-fun text-lg sm:text-xl text-emerald-600 font-bold leading-tight">0</span>
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <button id="hintBtn" class="btn-route bg-sky-500 hover:bg-sky-400 text-white font-fun text-xs sm:text-sm px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                <button id="hintBtn" class="btn-route bg-sky-500 hover:bg-sky-400 text-white font-fun text-xs sm:text-sm px-3 py-1.5 rounded-xl flex items-center gap-1">
                     💡 Petunjuk
                 </button>
-                <button id="resetBtn" class="btn-route bg-amber-500 hover:bg-amber-400 text-white font-fun text-xs sm:text-sm px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                <button id="resetBtn" class="btn-route bg-amber-500 hover:bg-amber-400 text-white font-fun text-xs sm:text-sm px-3 py-1.5 rounded-xl flex items-center gap-1">
                     🔄 Ulang
                 </button>
             </div>
@@ -91,32 +92,40 @@
         <!-- Peta SVG Interaktif -->
         <div class="map-card w-full rounded-3xl overflow-hidden relative p-1 sm:p-2">
             <svg id="gameMap" viewBox="0 0 600 660" class="w-full h-auto block select-none rounded-2xl bg-[#fff7c2]">
-                <!-- Layer Dekorasi Latar (Pohon, Gedung, Toko, Lampu Lalin) -->
+                <!-- Layer Dekorasi Latar -->
                 <g id="sceneryLayer"></g>
                 <!-- Layer Jalanan Berkelok -->
                 <g id="roadsLayer"></g>
+                <!-- Layer Rintangan (Lubang, Batu, Jurang, Tanda Buntu) -->
+                <g id="obstaclesLayer"></g>
                 <!-- Layer Highlight saat Petunjuk / Jalan Dipilih -->
                 <g id="highlightLayer"></g>
-                <!-- Layer Titik Awal (1, 2, 3), Mobil & Rumah -->
+                <!-- Layer Titik Awal (1-5), Mobil & Rumah -->
                 <g id="entitiesLayer"></g>
             </svg>
         </div>
 
-        <!-- Tombol Pilihan Jalur di Bawah -->
-        <div class="w-full grid grid-cols-3 gap-3 mt-4">
-            <button data-route="0" class="route-choice btn-route bg-rose-500 hover:bg-rose-400 text-white font-fun text-base sm:text-lg py-3 rounded-2xl flex items-center justify-center gap-2">
-                <span>1</span> <span class="text-sm font-normal opacity-90 hidden sm:inline">Jalur Kiri</span>
+        <!-- Tombol Pilihan 5 Jalur di Bawah -->
+        <div class="w-full grid grid-cols-5 gap-2 mt-3">
+            <button data-route="0" class="route-choice btn-route bg-rose-500 hover:bg-rose-400 text-white font-fun text-sm sm:text-base py-2.5 rounded-2xl flex items-center justify-center">
+                1
             </button>
-            <button data-route="1" class="route-choice btn-route bg-indigo-500 hover:bg-indigo-400 text-white font-fun text-base sm:text-lg py-3 rounded-2xl flex items-center justify-center gap-2">
-                <span>2</span> <span class="text-sm font-normal opacity-90 hidden sm:inline">Jalur Tengah</span>
+            <button data-route="1" class="route-choice btn-route bg-indigo-500 hover:bg-indigo-400 text-white font-fun text-sm sm:text-base py-2.5 rounded-2xl flex items-center justify-center">
+                2
             </button>
-            <button data-route="2" class="route-choice btn-route bg-emerald-500 hover:bg-emerald-400 text-white font-fun text-base sm:text-lg py-3 rounded-2xl flex items-center justify-center gap-2">
-                <span>3</span> <span class="text-sm font-normal opacity-90 hidden sm:inline">Jalur Atas</span>
+            <button data-route="2" class="route-choice btn-route bg-emerald-500 hover:bg-emerald-400 text-white font-fun text-sm sm:text-base py-2.5 rounded-2xl flex items-center justify-center">
+                3
+            </button>
+            <button data-route="3" class="route-choice btn-route bg-amber-500 hover:bg-amber-400 text-white font-fun text-sm sm:text-base py-2.5 rounded-2xl flex items-center justify-center">
+                4
+            </button>
+            <button data-route="4" class="route-choice btn-route bg-cyan-600 hover:bg-cyan-500 text-white font-fun text-sm sm:text-base py-2.5 rounded-2xl flex items-center justify-center">
+                5
             </button>
         </div>
 
-        <p id="statusText" class="mt-3 text-sm font-semibold text-amber-900/90 text-center min-h-[24px]">
-            Klik salah satu tombol jalur atau langsung klik jalan di dekat mobil!
+        <p id="statusText" class="mt-2.5 text-xs sm:text-sm font-semibold text-amber-900/90 text-center min-h-[24px]">
+            Pilih jalur 1 sampai 5 untuk mengantar mobil oranye pulang ke rumah!
         </p>
     </div>
 
@@ -125,7 +134,7 @@
         <div class="bg-white border-4 border-emerald-400 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl">
             <div class="text-5xl mb-3">🎉🏠</div>
             <h2 id="winTitle" class="font-fun text-2xl font-bold text-emerald-600 mb-2">BERHASIL SAMPAI!</h2>
-            <p id="winDesc" class="text-slate-600 text-sm mb-5">Kamu memilih rute yang tepat! Mobil oranye sudah sampai di rumah dengan selamat.</p>
+            <p id="winDesc" class="text-slate-600 text-sm mb-5">Mobil oranye melewati jalur aman dan sampai di rumah!</p>
             <button id="nextLevelBtn" class="btn-route w-full bg-emerald-500 hover:bg-emerald-400 text-white font-fun text-lg py-3 rounded-2xl">
                 Level Berikutnya 🚀
             </button>
@@ -133,131 +142,103 @@
     </div>
 
     <script>
-        /**
-         * Data 3 Level Puzzle Rute Jalan (terinspirasi dari ilustrasi gambar)
-         * Setiap level memiliki 3 jalur SVG (paths) dari area mobil ke area bawah.
-         * Hanya 1 jalur (correctRoute) yang benar-benar terhubung ke Rumah Oranye!
-         */
-        const LEVELS = [
-            {
-                name: "Kota Berkelok",
-                carPos: { x: 82, y: 80 },
-                housePos: { x: 485, y: 555 },
-                correctRoute: 2, // Jalur 3 (Atas) sampai ke rumah
-                paths: [
-                    // Jalur 1 (Kiri) - Jalan buntu di bawah kiri
-                    {
-                        d: "M 55 140 L 55 210 C 55 270, 175 230, 195 300 C 215 370, 210 470, 120 490 C 50 505, 50 595, 130 595 L 220 595",
-                        labelPos: { x: 55, y: 122 },
-                        color: "#f43f5e",
-                        endBadge: "BUNTU!"
-                    },
-                    // Jalur 2 (Tengah) - Berbelok ke toko lalu ke taman
-                    {
-                        d: "M 105 140 C 105 200, 260 155, 290 220 C 325 295, 520 280, 495 390 C 470 495, 295 495, 250 420 C 210 350, 90 365, 90 450 C 90 500, 150 525, 230 525",
-                        labelPos: { x: 105, y: 122 },
-                        color: "#6366f1",
-                        endBadge: "BUNTU!"
-                    },
-                    // Jalur 3 (Atas) - Melingkar (loop) atas lalu turun sampai ke rumah!
-                    {
-                        d: "M 155 130 L 460 130 C 550 130, 550 35, 470 35 C 395 35, 395 135, 465 180 C 565 245, 570 360, 465 400 C 350 445, 330 520, 420 520 C 495 520, 495 430, 415 430 C 355 430, 350 510, 285 525 C 215 540, 240 605, 330 605 L 435 605",
-                        labelPos: { x: 155, y: 112 },
-                        color: "#10b981",
-                        endBadge: "RUMAH!"
-                    }
-                ],
-                decorations: [
-                    { type: 'tree', x: 225, y: 85, variant: 1 },
-                    { type: 'tree', x: 290, y: 85, variant: 1 },
-                    { type: 'tree', x: 355, y: 85, variant: 1 },
-                    { type: 'buildings', x: 315, y: 215 },
-                    { type: 'shop', x: 135, y: 365 },
-                    { type: 'traffic', x: 405, y: 315 },
-                    { type: 'traffic', x: 155, y: 465 },
-                    { type: 'signpost', x: 410, y: 445 },
-                    { type: 'tree', x: 45, y: 315, variant: 2 },
-                    { type: 'tree', x: 270, y: 365, variant: 2 },
-                    { type: 'tree', x: 200, y: 585, variant: 2 }
-                ]
-            },
-            {
-                name: "Simpang Tiga Cepat",
-                carPos: { x: 82, y: 80 },
-                housePos: { x: 485, y: 555 },
-                correctRoute: 0, // Jalur 1 (Kiri) sampai ke rumah
-                paths: [
-                    // Jalur 1 (Kiri) - BENAR
-                    {
-                        d: "M 55 140 L 55 320 C 55 430, 240 380, 240 490 C 240 580, 320 605, 435 605",
-                        labelPos: { x: 55, y: 122 },
-                        color: "#f43f5e",
-                        endBadge: "RUMAH!"
-                    },
-                    // Jalur 2 (Tengah) - Buntu
-                    {
-                        d: "M 105 140 C 105 240, 340 180, 340 300 C 340 420, 150 420, 130 520 C 120 575, 190 595, 220 595",
-                        labelPos: { x: 105, y: 122 },
-                        color: "#6366f1",
-                        endBadge: "BUNTU!"
-                    },
-                    // Jalur 3 (Atas) - Buntu di kanan atas
-                    {
-                        d: "M 155 130 L 420 130 C 530 130, 540 250, 440 290 C 360 320, 450 420, 515 410",
-                        labelPos: { x: 155, y: 112 },
-                        color: "#10b981",
-                        endBadge: "BUNTU!"
-                    }
-                ],
-                decorations: [
-                    { type: 'buildings', x: 350, y: 75 },
-                    { type: 'shop', x: 150, y: 265 },
-                    { type: 'tree', x: 265, y: 95, variant: 1 },
-                    { type: 'traffic', x: 420, y: 210 },
-                    { type: 'signpost', x: 390, y: 470 },
-                    { type: 'tree', x: 75, y: 475, variant: 2 },
-                    { type: 'traffic', x: 195, y: 515 }
-                ]
-            },
-            {
-                name: "Labirin Lingkar Kota",
-                carPos: { x: 82, y: 80 },
-                housePos: { x: 485, y: 555 },
-                correctRoute: 1, // Jalur 2 (Tengah) sampai ke rumah
-                paths: [
-                    // Jalur 1 (Kiri) - Buntu
-                    {
-                        d: "M 55 140 C 55 260, 260 220, 290 340 C 320 460, 120 440, 120 555 L 210 555",
-                        labelPos: { x: 55, y: 122 },
-                        color: "#f43f5e",
-                        endBadge: "BUNTU!"
-                    },
-                    // Jalur 2 (Tengah) - BENAR
-                    {
-                        d: "M 105 140 L 105 210 C 105 270, 450 180, 490 290 C 535 415, 310 380, 290 490 C 275 570, 355 605, 435 605",
-                        labelPos: { x: 105, y: 122 },
-                        color: "#6366f1",
-                        endBadge: "RUMAH!"
-                    },
-                    // Jalur 3 (Atas) - Loop lalu buntu
-                    {
-                        d: "M 155 130 L 380 130 C 480 130, 480 45, 410 45 C 340 45, 330 175, 420 210 C 480 235, 535 160, 535 245",
-                        labelPos: { x: 155, y: 112 },
-                        color: "#10b981",
-                        endBadge: "BUNTU!"
-                    }
-                ],
-                decorations: [
-                    { type: 'tree', x: 245, y: 75, variant: 1 },
-                    { type: 'buildings', x: 245, y: 245 },
-                    { type: 'shop', x: 130, y: 390 },
-                    { type: 'traffic', x: 430, y: 315 },
-                    { type: 'signpost', x: 425, y: 455 },
-                    { type: 'tree', x: 75, y: 540, variant: 2 },
-                    { type: 'tree', x: 350, y: 530, variant: 1 }
-                ]
-            }
+        const TOTAL_LEVELS = 20;
+        const ROUTE_COLORS = ['#f43f5e', '#6366f1', '#10b981', '#f59e0b', '#0891b2'];
+        const OBSTACLE_TYPES = ['pothole', 'rocks', 'cliff'];
+
+        // 5 template bentuk rute yang beragam (3 sampai rumah, 2 buntu)
+        const BASE_TO_HOME_PATHS = [
+            "M 55 140 L 55 250 C 55 340, 210 310, 210 420 C 210 530, 310 605, 435 605",
+            "M 110 140 C 110 215, 290 160, 315 260 C 340 360, 150 385, 165 495 C 180 585, 310 605, 435 605",
+            "M 165 135 L 390 135 C 500 135, 515 260, 410 305 C 310 350, 285 450, 360 515 C 405 555, 415 585, 435 605",
+            "M 220 130 L 460 130 C 545 130, 545 45, 465 45 C 390 45, 390 175, 470 210 C 555 250, 555 390, 455 435 C 375 470, 360 545, 435 605",
+            "M 275 130 C 325 185, 225 265, 250 340 C 275 415, 495 360, 495 475 C 495 545, 465 580, 435 605"
         ];
+
+        const BASE_DEAD_END_PATHS = [
+            "M 55 140 C 55 245, 145 275, 115 390 C 90 485, 55 545, 125 575 L 185 575",
+            "M 110 140 C 110 250, 235 215, 200 320 C 170 405, 70 410, 75 480",
+            "M 165 135 C 210 205, 370 155, 405 240 C 430 305, 330 340, 330 390",
+            "M 220 130 C 280 95, 340 45, 420 65 C 470 78, 495 150, 535 160",
+            "M 275 130 L 410 130 C 480 130, 530 190, 520 265 C 512 325, 455 320, 455 355"
+        ];
+
+        // Generator 20 level deterministik sehingga setiap level konsisten & makin menantang
+        function buildLevels() {
+            const list = [];
+            for (let lvl = 0; lvl < TOTAL_LEVELS; lvl++) {
+                // Pilih 1 jalur benar (0-4)
+                const correctRoute = (lvl * 2 + 1) % 5;
+
+                // Pilih 2 jalur menuju rumah tetapi berintangan
+                const homeTrapCandidates = [0, 1, 2, 3, 4].filter(i => i !== correctRoute);
+                const trap1 = homeTrapCandidates[lvl % 4];
+                const trap2 = homeTrapCandidates[(lvl + 2) % 4];
+
+                // 2 sisanya adalah jalan buntu
+                const routes = [];
+                for (let i = 0; i < 5; i++) {
+                    const labelPos = { x: 55 + i * 55, y: 122 };
+                    if (i === correctRoute) {
+                        routes.push({
+                            d: BASE_TO_HOME_PATHS[(i + lvl) % BASE_TO_HOME_PATHS.length],
+                            labelPos,
+                            color: ROUTE_COLORS[i],
+                            kind: 'safe',
+                            obstacle: null,
+                            obstacleT: 0
+                        });
+                    } else if (i === trap1 || i === trap2) {
+                        const obsType = OBSTACLE_TYPES[(lvl + i) % OBSTACLE_TYPES.length];
+                        routes.push({
+                            d: BASE_TO_HOME_PATHS[(i + lvl) % BASE_TO_HOME_PATHS.length],
+                            labelPos,
+                            color: ROUTE_COLORS[i],
+                            kind: 'trap',
+                            obstacle: obsType,
+                            obstacleT: i === trap1 ? (0.48 + (lvl % 3) * 0.08) : (0.62 - (lvl % 2) * 0.1)
+                        });
+                    } else {
+                        routes.push({
+                            d: BASE_DEAD_END_PATHS[(i + lvl) % BASE_DEAD_END_PATHS.length],
+                            labelPos,
+                            color: ROUTE_COLORS[i],
+                            kind: 'deadend',
+                            obstacle: 'deadend',
+                            obstacleT: 1
+                        });
+                    }
+                }
+
+                // Pastikan start path selaras dengan labelPos.x masing-masing jalur
+                routes.forEach((r, i) => {
+                    const startX = 55 + i * 55;
+                    const startY = i >= 2 ? 135 : 140;
+                    r.d = r.d.replace(/^M\s+\d+\s+\d+/, `M ${startX} ${startY}`);
+                    r.labelPos = { x: startX, y: startY - 18 };
+                });
+
+                list.push({
+                    name: `Rute Kota #${lvl + 1}`,
+                    carPos: { x: 82, y: 68 },
+                    housePos: { x: 485, y: 555 },
+                    correctRoute,
+                    routes,
+                    decorations: [
+                        { type: 'tree', x: 325, y: 65, variant: 1 },
+                        { type: 'buildings', x: 350, y: 215 },
+                        { type: 'shop', x: 95, y: 315 },
+                        { type: 'traffic', x: 410, y: 310 },
+                        { type: 'signpost', x: 415, y: 445 },
+                        { type: 'tree', x: 52, y: 440, variant: 2 },
+                        { type: 'tree', x: 255, y: 565, variant: 2 }
+                    ]
+                });
+            }
+            return list;
+        }
+
+        const LEVELS = buildLevels();
 
         // State Permainan
         let currentLevelIdx = 0;
@@ -267,15 +248,24 @@
         // Elemen DOM
         const sceneryLayer = document.getElementById('sceneryLayer');
         const roadsLayer = document.getElementById('roadsLayer');
+        const obstaclesLayer = document.getElementById('obstaclesLayer');
         const highlightLayer = document.getElementById('highlightLayer');
         const entitiesLayer = document.getElementById('entitiesLayer');
-        const levelDisplay = document.getElementById('levelDisplay');
+        const levelSelect = document.getElementById('levelSelect');
         const scoreDisplay = document.getElementById('scoreDisplay');
         const statusText = document.getElementById('statusText');
         const winModal = document.getElementById('winModal');
         const winTitle = document.getElementById('winTitle');
         const winDesc = document.getElementById('winDesc');
         const nextLevelBtn = document.getElementById('nextLevelBtn');
+
+        // Isi dropdown Level 1 - 20
+        for (let i = 0; i < TOTAL_LEVELS; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = `Level ${i + 1} / ${TOTAL_LEVELS}`;
+            levelSelect.appendChild(opt);
+        }
 
         // Helper efek suara menggunakan Tone.js
         async function playSound(type) {
@@ -290,9 +280,15 @@
                     synth.triggerAttackRelease('E5', '8n', now + 0.12);
                     synth.triggerAttackRelease('G5', '8n', now + 0.24);
                     synth.triggerAttackRelease('C6', '4n', now + 0.36);
-                } else if (type === 'wrong') {
+                } else if (type === 'crash') {
                     const now = Tone.now();
                     synth.oscillator.type = 'sawtooth';
+                    synth.triggerAttackRelease('D3', '16n', now);
+                    synth.triggerAttackRelease('A2', '8n', now + 0.1);
+                    synth.triggerAttackRelease('F2', '4n', now + 0.22);
+                } else if (type === 'deadend') {
+                    const now = Tone.now();
+                    synth.oscillator.type = 'square';
                     synth.triggerAttackRelease('E3', '8n', now);
                     synth.triggerAttackRelease('C3', '4n', now + 0.15);
                 }
@@ -310,92 +306,90 @@
             return el;
         }
 
-        // Menggambar ikon dekorasi (pohon, gedung, toko, lampu lalu lintas, petunjuk arah)
+        // Menggambar ikon dekorasi
         function drawDecoration(item) {
             const g = createSVG('g', { transform: `translate(${item.x}, ${item.y})` });
             if (item.type === 'tree') {
-                // Batang
-                g.appendChild(createSVG('rect', { x: -3, y: 12, width: 6, height: 28, fill: '#78350f', rx: 2 }));
+                g.appendChild(createSVG('rect', { x: -3, y: 12, width: 6, height: 26, fill: '#78350f', rx: 2 }));
                 if (item.variant === 1) {
-                    // Pohon cemara/oval runcing
-                    g.appendChild(createSVG('ellipse', { cx: 0, cy: 0, rx: 14, ry: 24, fill: '#84cc16' }));
-                    g.appendChild(createSVG('path', { d: 'M0 -12 L0 16 M0 2 L-8 -5 M0 7 L8 0', stroke: '#3f6212', 'stroke-width': 2 }));
+                    g.appendChild(createSVG('ellipse', { cx: 0, cy: 0, rx: 13, ry: 22, fill: '#84cc16' }));
                 } else {
-                    // Pohon rindang bulat
-                    g.appendChild(createSVG('circle', { cx: -7, cy: -2, r: 13, fill: '#a3e635' }));
-                    g.appendChild(createSVG('circle', { cx: 7, cy: -2, r: 13, fill: '#84cc16' }));
-                    g.appendChild(createSVG('circle', { cx: 0, cy: -12, r: 14, fill: '#65a30d' }));
+                    g.appendChild(createSVG('circle', { cx: -6, cy: -2, r: 12, fill: '#a3e635' }));
+                    g.appendChild(createSVG('circle', { cx: 6, cy: -2, r: 12, fill: '#84cc16' }));
+                    g.appendChild(createSVG('circle', { cx: 0, cy: -10, r: 12, fill: '#65a30d' }));
                 }
             } else if (item.type === 'buildings') {
-                g.appendChild(createSVG('rect', { x: 0, y: 15, width: 32, height: 42, fill: '#d6d3d1', rx: 2 }));
-                g.appendChild(createSVG('rect', { x: 38, y: 0, width: 42, height: 57, fill: '#e7e5e4', rx: 2 }));
-                // Jendela
-                [[8, 22], [18, 22], [8, 34], [18, 34], [46, 10], [60, 10], [46, 24], [60, 24], [46, 38], [60, 38]].forEach(([wx, wy]) => {
+                g.appendChild(createSVG('rect', { x: 0, y: 15, width: 30, height: 40, fill: '#d6d3d1', rx: 2 }));
+                g.appendChild(createSVG('rect', { x: 35, y: 0, width: 38, height: 55, fill: '#e7e5e4', rx: 2 }));
+                [[6, 22], [16, 22], [6, 34], [16, 34], [42, 10], [56, 10], [42, 24], [56, 24]].forEach(([wx, wy]) => {
                     g.appendChild(createSVG('rect', { x: wx, y: wy, width: 6, height: 7, fill: '#57534e', rx: 1 }));
                 });
-                g.appendChild(createSVG('rect', { x: 52, y: 47, width: 12, height: 10, fill: '#44403c' }));
             } else if (item.type === 'shop') {
-                g.appendChild(createSVG('rect', { x: 0, y: 18, width: 66, height: 34, fill: '#fef08a', stroke: '#ca8a04', 'stroke-width': 1.5, rx: 2 }));
-                g.appendChild(createSVG('polygon', { points: '-6,18 72,18 64,2 2,2', fill: '#14b8a6' }));
-                g.appendChild(createSVG('polygon', { points: '8,18 22,18 20,2 10,2', fill: '#ffffff' }));
-                g.appendChild(createSVG('polygon', { points: '34,18 48,18 46,2 36,2', fill: '#ffffff' }));
-                g.appendChild(createSVG('rect', { x: 26, y: 30, width: 14, height: 22, fill: '#334155', rx: 2 }));
-                g.appendChild(createSVG('rect', { x: 7, y: 30, width: 12, height: 12, fill: '#475569', rx: 1 }));
-                g.appendChild(createSVG('rect', { x: 47, y: 30, width: 12, height: 12, fill: '#475569', rx: 1 }));
+                g.appendChild(createSVG('rect', { x: 0, y: 18, width: 58, height: 30, fill: '#fef08a', stroke: '#ca8a04', 'stroke-width': 1.5, rx: 2 }));
+                g.appendChild(createSVG('polygon', { points: '-5,18 63,18 55,3 3,3', fill: '#14b8a6' }));
+                g.appendChild(createSVG('rect', { x: 22, y: 28, width: 14, height: 20, fill: '#334155', rx: 2 }));
             } else if (item.type === 'traffic') {
-                g.appendChild(createSVG('rect', { x: -2, y: 12, width: 4, height: 22, fill: '#334155' }));
-                g.appendChild(createSVG('rect', { x: -8, y: -14, width: 16, height: 32, fill: '#1e293b', rx: 6 }));
-                g.appendChild(createSVG('circle', { cx: 0, cy: -6, r: 3.5, fill: '#ef4444' }));
-                g.appendChild(createSVG('circle', { cx: 0, cy: 2, r: 3.5, fill: '#facc15' }));
-                g.appendChild(createSVG('circle', { cx: 0, cy: 10, r: 3.5, fill: '#22c55e' }));
+                g.appendChild(createSVG('rect', { x: -2, y: 10, width: 4, height: 20, fill: '#334155' }));
+                g.appendChild(createSVG('rect', { x: -7, y: -12, width: 14, height: 28, fill: '#1e293b', rx: 5 }));
+                g.appendChild(createSVG('circle', { cx: 0, cy: -5, r: 3, fill: '#ef4444' }));
+                g.appendChild(createSVG('circle', { cx: 0, cy: 2, r: 3, fill: '#facc15' }));
+                g.appendChild(createSVG('circle', { cx: 0, cy: 9, r: 3, fill: '#22c55e' }));
             } else if (item.type === 'signpost') {
-                g.appendChild(createSVG('rect', { x: -3, y: -15, width: 6, height: 42, fill: '#92400e', rx: 2 }));
-                g.appendChild(createSVG('polygon', { points: '-18,-10 14,-10 22,-3 14,4 -18,4', fill: '#fbbf24' }));
-                g.appendChild(createSVG('polygon', { points: '18,8 -14,8 -22,15 -14,22 18,22', fill: '#f59e0b' }));
+                g.appendChild(createSVG('rect', { x: -2.5, y: -12, width: 5, height: 38, fill: '#92400e', rx: 2 }));
+                g.appendChild(createSVG('polygon', { points: '-16,-8 12,-8 20,-1 12,6 -16,6', fill: '#fbbf24' }));
             }
             sceneryLayer.appendChild(g);
+        }
+
+        // Menggambar rintangan (lubang, batu, jurang, atau tanda buntu X)
+        function drawObstacle(type, x, y) {
+            const g = createSVG('g', { transform: `translate(${x}, ${y})` });
+            if (type === 'pothole') {
+                g.appendChild(createSVG('ellipse', { cx: 0, cy: 0, rx: 14, ry: 9, fill: '#1e293b', stroke: '#475569', 'stroke-width': 2 }));
+                g.appendChild(createSVG('ellipse', { cx: 2, cy: 2, rx: 9, ry: 5, fill: '#020617' }));
+            } else if (type === 'rocks') {
+                g.appendChild(createSVG('polygon', { points: '-12,6 -6,-8 4,-6 11,6', fill: '#64748b', stroke: '#334155', 'stroke-width': 1.5 }));
+                g.appendChild(createSVG('polygon', { points: '-2,8 6,-4 15,2 14,9', fill: '#94a3b8', stroke: '#334155', 'stroke-width': 1.5 }));
+            } else if (type === 'cliff') {
+                g.appendChild(createSVG('rect', { x: -16, y: -10, width: 32, height: 20, fill: '#0f172a', rx: 4, stroke: '#ef4444', 'stroke-width': 2, 'stroke-dasharray': '4,3' }));
+                const t = createSVG('text', { x: 0, y: 4, 'text-anchor': 'middle', fill: '#fca5a5', 'font-size': '10', 'font-weight': 'bold' });
+                t.textContent = 'JURANG';
+                g.appendChild(t);
+            } else if (type === 'deadend') {
+                g.appendChild(createSVG('circle', { r: 12, fill: '#ef4444', stroke: '#ffffff', 'stroke-width': 2 }));
+                const xTxt = createSVG('text', { x: 0, y: 4.5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '13', 'font-weight': 'bold', class: 'font-fun' });
+                xTxt.textContent = 'X';
+                g.appendChild(xTxt);
+            }
+            obstaclesLayer.appendChild(g);
         }
 
         // Menggambar mobil oranye lucu
         function createCarElement(x, y) {
             const g = createSVG('g', { id: 'playerCar', transform: `translate(${x}, ${y})` });
-            // Bodi mobil
             g.appendChild(createSVG('path', {
-                d: 'M -36 12 C -36 -8, -18 -24, 0 -24 C 14 -24, 24 -12, 26 -6 C 36 -4, 42 4, 42 14 C 42 18, 38 20, 34 20 L -32 20 C -36 20, -36 16, -36 12 Z',
+                d: 'M -34 11 C -34 -7, -17 -22, 0 -22 C 13 -22, 22 -11, 24 -5 C 33 -3, 39 4, 39 13 C 39 17, 35 19, 32 19 L -30 19 C -34 19, -34 15, -34 11 Z',
                 fill: '#ea580c'
             }));
-            // Jendela
-            g.appendChild(createSVG('path', {
-                d: 'M -22 -4 C -18 -16, -8 -18, -2 -18 L -2 -4 Z',
-                fill: '#fed7aa'
-            }));
-            g.appendChild(createSVG('path', {
-                d: 'M 4 -18 C 12 -18, 18 -12, 21 -4 L 4 -4 Z',
-                fill: '#fed7aa'
-            }));
-            // Roda
-            g.appendChild(createSVG('circle', { cx: -18, cy: 20, r: 7, fill: '#1e293b' }));
-            g.appendChild(createSVG('circle', { cx: -18, cy: 20, r: 3, fill: '#f8fafc' }));
-            g.appendChild(createSVG('circle', { cx: 18, cy: 20, r: 7, fill: '#1e293b' }));
-            g.appendChild(createSVG('circle', { cx: 18, cy: 20, r: 3, fill: '#f8fafc' }));
+            g.appendChild(createSVG('path', { d: 'M -20 -4 C -16 -14, -7 -16, -2 -16 L -2 -4 Z', fill: '#fed7aa' }));
+            g.appendChild(createSVG('path', { d: 'M 4 -16 C 11 -16, 17 -10, 19 -4 L 4 -4 Z', fill: '#fed7aa' }));
+            g.appendChild(createSVG('circle', { cx: -16, cy: 19, r: 6.5, fill: '#1e293b' }));
+            g.appendChild(createSVG('circle', { cx: -16, cy: 19, r: 2.5, fill: '#f8fafc' }));
+            g.appendChild(createSVG('circle', { cx: 16, cy: 19, r: 6.5, fill: '#1e293b' }));
+            g.appendChild(createSVG('circle', { cx: 16, cy: 19, r: 2.5, fill: '#f8fafc' }));
             return g;
         }
 
         // Menggambar rumah tujuan
         function createHouseElement(x, y) {
             const g = createSVG('g', { transform: `translate(${x}, ${y})` });
-            // Dinding rumah
             g.appendChild(createSVG('rect', { x: -45, y: 0, width: 90, height: 60, fill: '#ea580c', rx: 4 }));
-            // Atap segitiga
             g.appendChild(createSVG('polygon', { points: '-54,4 0,-42 54,4', fill: '#f59e0b' }));
-            // Pintu
             g.appendChild(createSVG('rect', { x: -32, y: 28, width: 18, height: 32, fill: '#475569', rx: 3 }));
             g.appendChild(createSVG('circle', { cx: -18, cy: 44, r: 2, fill: '#fbbf24' }));
-            // Jendela
             [[-4, 18], [18, 18], [-4, 38], [18, 38]].forEach(([wx, wy]) => {
                 g.appendChild(createSVG('rect', { x: wx, y: wy, width: 14, height: 14, fill: '#fef08a', stroke: '#9a3412', 'stroke-width': 2, rx: 2 }));
             });
-            // Teks label rumah
             const label = createSVG('text', { x: 0, y: 78, 'text-anchor': 'middle', fill: '#7c2d12', 'font-size': '13', 'font-weight': 'bold', class: 'font-fun' });
             label.textContent = 'RUMAH';
             g.appendChild(label);
@@ -406,180 +400,206 @@
         function loadLevel(idx) {
             isAnimating = false;
             const lvl = LEVELS[idx];
-            levelDisplay.textContent = `${idx + 1} / ${LEVELS.length}`;
-            statusText.textContent = `Level ${idx + 1}: ${lvl.name} — Pilih jalur 1, 2, atau 3!`;
-            statusText.className = 'mt-3 text-sm font-semibold text-amber-900/90 text-center min-h-[24px]';
+            levelSelect.value = idx;
+            statusText.textContent = `Level ${idx + 1}: Pilih 1 dari 5 jalur! Waspada lubang, batu, jurang & jalan buntu!`;
+            statusText.className = 'mt-2.5 text-xs sm:text-sm font-semibold text-amber-900/90 text-center min-h-[24px]';
 
             sceneryLayer.innerHTML = '';
             roadsLayer.innerHTML = '';
+            obstaclesLayer.innerHTML = '';
             highlightLayer.innerHTML = '';
             entitiesLayer.innerHTML = '';
 
-            // 1. Gambar dekorasi latar
             lvl.decorations.forEach(drawDecoration);
 
-            // 2. Gambar semua jalur jalan aspal abu-abu + garis putus-putus putih
-            lvl.paths.forEach((route, i) => {
+            lvl.routes.forEach((route, i) => {
                 const roadGroup = createSVG('g', { class: 'path-hover' });
                 roadGroup.addEventListener('click', () => startRoute(i));
 
-                // Aspal luar
-                roadGroup.appendChild(createSVG('path', {
+                const mainPath = createSVG('path', {
                     id: `road-path-${i}`,
                     d: route.d,
                     fill: 'none',
                     stroke: '#94a3b8',
-                    'stroke-width': '28',
+                    'stroke-width': '24',
                     'stroke-linecap': 'round',
                     'stroke-linejoin': 'round'
-                }));
-                // Garis tepi aspal lebih gelap sedikit
+                });
+                roadGroup.appendChild(mainPath);
                 roadGroup.appendChild(createSVG('path', {
                     d: route.d,
                     fill: 'none',
                     stroke: '#cbd5e1',
-                    'stroke-width': '24',
+                    'stroke-width': '20',
                     'stroke-linecap': 'round',
                     'stroke-linejoin': 'round'
                 }));
-                // Garis putus-putus putih tengah jalan
                 roadGroup.appendChild(createSVG('path', {
                     d: route.d,
                     fill: 'none',
                     stroke: '#ffffff',
-                    'stroke-width': '3',
-                    'stroke-dasharray': '10,10',
+                    'stroke-width': '2.5',
+                    'stroke-dasharray': '9,9',
                     'stroke-linecap': 'round'
                 }));
                 roadsLayer.appendChild(roadGroup);
 
-                // Badge angka awal jalur (1, 2, 3)
+                // Gambar rintangan jika jalur ini jebakan / buntu
+                if (route.obstacle) {
+                    const totalLen = mainPath.getTotalLength();
+                    const pt = mainPath.getPointAtLength(totalLen * route.obstacleT);
+                    drawObstacle(route.obstacle, pt.x, pt.y);
+                }
+
+                // Badge angka awal jalur (1-5)
                 const badge = createSVG('g', { transform: `translate(${route.labelPos.x}, ${route.labelPos.y})`, class: 'cursor-pointer' });
                 badge.addEventListener('click', () => startRoute(i));
-                badge.appendChild(createSVG('circle', { r: 14, fill: route.color, stroke: '#ffffff', 'stroke-width': 2.5 }));
-                const num = createSVG('text', { x: 0, y: 5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '14', 'font-weight': 'bold', class: 'font-fun' });
+                badge.appendChild(createSVG('circle', { r: 13, fill: route.color, stroke: '#ffffff', 'stroke-width': 2.5 }));
+                const num = createSVG('text', { x: 0, y: 4.5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '13', 'font-weight': 'bold', class: 'font-fun' });
                 num.textContent = i + 1;
                 badge.appendChild(num);
                 entitiesLayer.appendChild(badge);
             });
 
-            // 3. Gambar Mobil dan Rumah
             entitiesLayer.appendChild(createHouseElement(lvl.housePos.x, lvl.housePos.y));
             entitiesLayer.appendChild(createCarElement(lvl.carPos.x, lvl.carPos.y));
         }
 
-        // Menjalankan animasi mobil menyusuri jalur yang dipilih
+        // Menjalankan animasi mobil menyusuri jalur
         function startRoute(routeIndex) {
             if (isAnimating) return;
             isAnimating = true;
             playSound('start');
 
             const lvl = LEVELS[currentLevelIdx];
-            const route = lvl.paths[routeIndex];
+            const route = lvl.routes[routeIndex];
             const roadEl = document.getElementById(`road-path-${routeIndex}`);
             const carEl = document.getElementById('playerCar');
 
-            // Tampilkan garis highlight berwarna pada jalur yang dipilih
             highlightLayer.innerHTML = '';
-            const glow = createSVG('path', {
+            highlightLayer.appendChild(createSVG('path', {
                 d: route.d,
                 fill: 'none',
                 stroke: route.color,
-                'stroke-width': '10',
+                'stroke-width': '9',
                 'stroke-opacity': '0.55',
                 'stroke-linecap': 'round',
                 'stroke-linejoin': 'round'
-            });
-            highlightLayer.appendChild(glow);
+            }));
 
-            statusText.textContent = `Mobil sedang melaju di Jalur ${routeIndex + 1}...`;
+            statusText.textContent = `Mobil melaju di Jalur ${routeIndex + 1}...`;
 
             const totalLen = roadEl.getTotalLength();
-            const duration = 2600; // ms
+            const stopT = route.kind === 'trap' ? route.obstacleT : 1;
+            const duration = Math.round(2400 * stopT);
             const startTime = performance.now();
 
             function step(now) {
                 const elapsed = now - startTime;
-                const t = Math.min(elapsed / duration, 1);
+                const progress = Math.min(elapsed / duration, 1);
+                const t = progress * stopT;
                 const pt = roadEl.getPointAtLength(t * totalLen);
                 const nextPt = roadEl.getPointAtLength(Math.min((t + 0.01) * totalLen, totalLen));
                 const angle = Math.atan2(nextPt.y - pt.y, nextPt.x - pt.x) * (180 / Math.PI);
 
-                carEl.setAttribute('transform', `translate(${pt.x}, ${pt.y}) rotate(${angle}) scale(0.85)`);
+                carEl.setAttribute('transform', `translate(${pt.x}, ${pt.y}) rotate(${angle}) scale(0.75)`);
 
-                if (t < 1) {
+                if (progress < 1) {
                     requestAnimationFrame(step);
+                } else if (route.kind === 'safe') {
+                    isAnimating = false;
+                    score += 100;
+                    scoreDisplay.textContent = score;
+                    playSound('win');
+                    statusText.textContent = `🎉 Benar! Jalur ${routeIndex + 1} aman sampai ke rumah!`;
+                    statusText.className = 'mt-2.5 text-xs sm:text-sm font-bold text-emerald-700 text-center min-h-[24px]';
+
+                    if (currentLevelIdx < TOTAL_LEVELS - 1) {
+                        winTitle.textContent = `LEVEL ${currentLevelIdx + 1} SELESAI!`;
+                        winDesc.textContent = 'Hebat! Kamu berhasil menghindari rintangan & jalan buntu.';
+                        nextLevelBtn.textContent = 'Level Berikutnya 🚀';
+                    } else {
+                        winTitle.textContent = '20 LEVEL TAMAT!';
+                        winDesc.textContent = `Skor akhir kamu: ${score}. Semua rute sudah kamu taklukkan!`;
+                        nextLevelBtn.textContent = 'Main dari Awal 🔄';
+                    }
+                    setTimeout(() => {
+                        winModal.classList.remove('hidden');
+                        winModal.classList.add('flex');
+                    }, 350);
+                } else if (route.kind === 'trap') {
+                    // Animasi mobil mental / jatuh saat kena lubang, batu, atau jurang
+                    playSound('crash');
+                    const obsLabel = route.obstacle === 'pothole' ? 'melindas lubang & mental' : route.obstacle === 'rocks' ? 'menabrak batu & terpental' : 'jatuh ke jurang';
+                    statusText.textContent = `💥 Aduh! Mobil ${obsLabel} di Jalur ${routeIndex + 1}!`;
+                    statusText.className = 'mt-2.5 text-xs sm:text-sm font-bold text-rose-600 text-center min-h-[24px]';
+
+                    const crashStart = performance.now();
+                    function crashStep(cNow) {
+                        const ct = Math.min((cNow - crashStart) / 650, 1);
+                        let dx = 0, dy = 0, rot = angle, sc = 0.75;
+                        if (route.obstacle === 'cliff') {
+                            dy = ct * ct * 42;
+                            rot = angle + ct * 130;
+                            sc = 0.75 * (1 - ct * 0.65);
+                        } else {
+                            dy = -Math.sin(ct * Math.PI) * 55;
+                            dx = ct * 18;
+                            rot = angle + ct * 240;
+                        }
+                        carEl.setAttribute('transform', `translate(${pt.x + dx}, ${pt.y + dy}) rotate(${rot}) scale(${sc})`);
+                        if (ct < 1) {
+                            requestAnimationFrame(crashStep);
+                        } else {
+                            isAnimating = false;
+                        }
+                    }
+                    requestAnimationFrame(crashStep);
                 } else {
                     isAnimating = false;
-                    if (routeIndex === lvl.correctRoute) {
-                        score += 100;
-                        scoreDisplay.textContent = score;
-                        playSound('win');
-                        statusText.textContent = `🎉 Benar! Jalur ${routeIndex + 1} sampai ke rumah!`;
-                        statusText.className = 'mt-3 text-sm font-bold text-emerald-700 text-center min-h-[24px]';
-
-                        if (currentLevelIdx < LEVELS.length - 1) {
-                            winTitle.textContent = `LEVEL ${currentLevelIdx + 1} SELESAI!`;
-                            winDesc.textContent = 'Hebat! Mobil oranye berhasil sampai di rumah dengan selamat.';
-                            nextLevelBtn.textContent = 'Level Berikutnya 🚀';
-                        } else {
-                            winTitle.textContent = 'SEMUA LEVEL TAMAT!';
-                            winDesc.textContent = `Skor akhir kamu: ${score}. Semua rute sudah kamu taklukkan!`;
-                            nextLevelBtn.textContent = 'Main dari Awal 🔄';
-                        }
-                        setTimeout(() => {
-                            winModal.classList.remove('hidden');
-                            winModal.classList.add('flex');
-                        }, 350);
-                    } else {
-                        playSound('wrong');
-                        statusText.textContent = `😅 Ups! Jalur ${routeIndex + 1} buntu. Coba jalur lainnya ya!`;
-                        statusText.className = 'mt-3 text-sm font-bold text-rose-600 text-center min-h-[24px]';
-                    }
+                    playSound('deadend');
+                    statusText.textContent = `🚧 Ups! Jalur ${routeIndex + 1} adalah jalan buntu!`;
+                    statusText.className = 'mt-2.5 text-xs sm:text-sm font-bold text-rose-600 text-center min-h-[24px]';
                 }
             }
             requestAnimationFrame(step);
         }
 
-        // Event tombol pilihan jalur 1, 2, 3
+        // Event Listeners
         document.querySelectorAll('.route-choice').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const idx = parseInt(btn.dataset.route, 10);
-                startRoute(idx);
-            });
+            btn.addEventListener('click', () => startRoute(parseInt(btn.dataset.route, 10)));
         });
 
-        // Tombol Petunjuk (berkedip singkat di jalur yang benar)
+        levelSelect.addEventListener('change', (e) => {
+            currentLevelIdx = parseInt(e.target.value, 10);
+            loadLevel(currentLevelIdx);
+        });
+
         document.getElementById('hintBtn').addEventListener('click', () => {
             if (isAnimating) return;
             const lvl = LEVELS[currentLevelIdx];
-            const route = lvl.paths[lvl.correctRoute];
+            const route = lvl.routes[lvl.correctRoute];
             highlightLayer.innerHTML = '';
-            const hintPath = createSVG('path', {
+            highlightLayer.appendChild(createSVG('path', {
                 d: route.d,
                 fill: 'none',
                 stroke: '#facc15',
-                'stroke-width': '14',
-                'stroke-opacity': '0.7',
+                'stroke-width': '12',
+                'stroke-opacity': '0.75',
                 'stroke-linecap': 'round'
-            });
-            highlightLayer.appendChild(hintPath);
-            statusText.textContent = `💡 Petunjuk: Perhatikan jalur yang menyala kuning!`;
+            }));
+            statusText.textContent = '💡 Petunjuk: Perhatikan jalur aman yang menyala kuning!';
             setTimeout(() => {
                 if (!isAnimating) highlightLayer.innerHTML = '';
             }, 1300);
         });
 
-        // Tombol Ulang
-        document.getElementById('resetBtn').addEventListener('click', () => {
-            loadLevel(currentLevelIdx);
-        });
+        document.getElementById('resetBtn').addEventListener('click', () => loadLevel(currentLevelIdx));
 
-        // Tombol Level Berikutnya di Modal Menang
         nextLevelBtn.addEventListener('click', () => {
             winModal.classList.add('hidden');
             winModal.classList.remove('flex');
-            if (currentLevelIdx < LEVELS.length - 1) {
+            if (currentLevelIdx < TOTAL_LEVELS - 1) {
                 currentLevelIdx++;
             } else {
                 currentLevelIdx = 0;
@@ -589,7 +609,6 @@
             loadLevel(currentLevelIdx);
         });
 
-        // Inisialisasi saat halaman dimuat
         window.onload = function () {
             loadLevel(currentLevelIdx);
         };
