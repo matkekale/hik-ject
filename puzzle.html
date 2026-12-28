@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puzzle Jigsaw Alam Semesta 3x3</title>
+    <!-- Memuat Tailwind CSS untuk tata letak responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Font Orbitron & Inter dari Google Fonts untuk nuansa luar angkasa -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+    <!-- Memuat Tone.js untuk efek suara tanpa file eksternal -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        /* CSS Kustom untuk estetika luar angkasa dan animasi */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #f8fafc;
+        }
+
+        .font-space {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Animasi latar belakang bintang */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 40px 70px, #cbd5e1, rgba(0,0,0,0)),
+                radial-gradient(1.5px 1.5px at 90px 40px, #93c5fd, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 160px 120px, #e2e8f0, rgba(0,0,0,0)),
+                radial-gradient(1.5px 1.5px at 230px 180px, #fef08a, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 300px 300px;
+            animation: twinkle 6s infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Efek tombol luar angkasa */
+        .btn-space {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+            transition: all 0.2s ease;
+        }
+        .btn-space:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(124, 58, 237, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+        }
+        .btn-space:active {
+            transform: translateY(1px);
+        }
+
+        /* Papan & Potongan Puzzle */
+        .puzzle-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 4px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid rgba(139, 92, 246, 0.5);
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.25);
+            touch-action: none;
+        }
+
+        .puzzle-slot {
+            position: relative;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px dashed rgba(148, 163, 184, 0.4);
+            border-radius: 6px;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .puzzle-slot.highlight {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.15);
+            box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.4);
+        }
+
+        .puzzle-piece {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            border-radius: 6px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            position: relative;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .puzzle-piece:active {
+            cursor: grabbing;
+        }
+
+        .puzzle-piece.selected {
+            outline: 3px solid #38bdf8;
+            transform: scale(0.95);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.8);
+            z-index: 10;
+        }
+
+        .puzzle-piece.correct {
+            outline: 2px solid rgba(52, 211, 153, 0.6);
+        }
+
+        /* Animasi perayaan menang */
+        @keyframes glowWin {
+            0% { box-shadow: 0 0 20px rgba(52, 211, 153, 0.4); }
+            50% { box-shadow: 0 0 50px rgba(52, 211, 153, 0.9), 0 0 80px rgba(124, 58, 237, 0.6); }
+            100% { box-shadow: 0 0 20px rgba(52, 211, 153, 0.4); }
+        }
+        .board-win {
+            animation: glowWin 2s infinite;
+            border-color: #34d399 !important;
+        }
+
+        /* Modal kustom (menggantikan alert) */
+        .modal-backdrop {
+            background: rgba(9, 10, 15, 0.8);
+            backdrop-filter: blur(6px);
+        }
+
+        /* Animasi peringatan waktu <= 30 detik */
+        @keyframes pulseDanger {
+            0%, 100% { color: #f87171; text-shadow: 0 0 10px rgba(239, 68, 68, 0.8); transform: scale(1); }
+            50% { color: #ef4444; text-shadow: 0 0 22px rgba(239, 68, 68, 1); transform: scale(1.08); }
+        }
+        .timer-danger {
+            animation: pulseDanger 0.8s infinite;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6">
+    <!-- Latar belakang bintang -->
+    <div class="stars"></div>
+
+    <!-- Kontainer Utama -->
+    <div class="relative z-10 w-full max-w-2xl flex flex-col items-center">
+        <!-- Header -->
+        <header class="text-center mb-5 w-full">
+            <h1 class="font-space text-2xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-purple-400 to-pink-400 drop-shadow-md">
+                PUZZLE ALAM SEMESTA
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base mt-1">
+                Susun potongan gambar 3×3 hingga membentuk pemandangan galaksi!
+            </p>
+        </header>
+
+        <!-- Panel Kontrol Atas (Skor, Waktu, Langkah, Tombol) -->
+        <div class="w-full flex flex-wrap items-center justify-between gap-3 bg-slate-900/70 border border-slate-700/80 rounded-2xl p-3 sm:p-4 mb-5 backdrop-blur-md">
+            <div class="flex items-center gap-4 sm:gap-6">
+                <div class="flex flex-col">
+                    <span class="text-xs text-slate-400 uppercase tracking-wider">Level</span>
+                    <span id="levelDisplay" class="font-space text-lg sm:text-xl text-amber-300 font-bold">1/10</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-xs text-slate-400 uppercase tracking-wider">Langkah</span>
+                    <span id="moveCount" class="font-space text-lg sm:text-xl text-cyan-300 font-bold">0</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-xs text-slate-400 uppercase tracking-wider">Sisa Waktu</span>
+                    <span id="timerDisplay" class="font-space text-lg sm:text-xl text-purple-300 font-bold">02:00</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <select id="levelSelect" class="bg-slate-800 border border-slate-600 text-slate-200 text-xs sm:text-sm rounded-xl px-3 py-2 outline-none focus:border-cyan-400">
+                    <!-- Opsi level 1-10 akan digenerate oleh JS -->
+                </select>
+                <button id="soundToggle" title="Suara" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl p-2 text-base transition">
+                    🔊
+                </button>
+            </div>
+        </div>
+
+        <!-- Area Permainan Utama -->
+        <div class="w-full flex flex-col items-center gap-5">
+            <div class="w-full flex flex-col md:flex-row items-center md:items-start justify-center gap-6">
+                <!-- Papan Puzzle 3x3 (Awalnya Kosong) -->
+                <div class="w-full max-w-[320px] sm:max-w-[360px] aspect-square flex flex-col items-center">
+                    <span class="text-xs font-semibold text-cyan-300 mb-2 uppercase tracking-wider">Bingkai Puzzle 3×3</span>
+                    <div id="puzzleBoard" class="puzzle-board w-full h-full p-1.5 rounded-2xl">
+                        <!-- Slot puzzle akan digenerate oleh JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Panel Samping: Pratinjau & Petunjuk -->
+                <div class="flex flex-row md:flex-col items-center gap-4 w-full md:w-44 md:mt-6">
+                    <div class="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-2.5 backdrop-blur-md flex flex-col items-center flex-1 md:flex-none w-full">
+                        <span class="text-xs font-semibold text-slate-300 mb-2 uppercase tracking-wider">Gambar Asli</span>
+                        <canvas id="previewCanvas" width="150" height="150" class="w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 rounded-xl border border-slate-600 shadow-inner"></canvas>
+                    </div>
+
+                    <div class="flex flex-col gap-2.5 w-full flex-1 md:flex-none">
+                        <button id="shuffleBtn" class="btn-space w-full py-2.5 px-4 rounded-xl font-semibold text-white text-sm flex items-center justify-center gap-2">
+                            <span>🔀</span> Acak Ulang
+                        </button>
+                        <button id="hintBtn" class="w-full py-2.5 px-4 rounded-xl font-semibold text-cyan-200 bg-slate-800/90 hover:bg-slate-700 border border-cyan-500/40 text-sm flex items-center justify-center gap-2 transition">
+                            <span>💡</span> Bantuan
+                        </button>
+                        <p class="text-[11px] text-slate-400 text-center leading-tight mt-1">
+                            Seret (drag) kepingan dari wadah bawah ke bingkai 3×3, atau ketuk kepingan lalu ketuk kotaknya.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wadah Kepingan di Luar Bingkai (Tray) -->
+            <div class="w-full bg-slate-900/75 border border-purple-500/40 rounded-2xl p-3 sm:p-4 backdrop-blur-md shadow-lg">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-purple-300 uppercase tracking-wider">Wadah Kepingan (Di Luar Bingkai)</span>
+                    <span id="remainingCount" class="text-xs text-slate-400">9 tersisa</span>
+                </div>
+                <div id="piecesTray" class="flex flex-wrap items-center justify-center gap-2.5 min-h-[84px] p-2 bg-slate-950/50 rounded-xl border border-dashed border-slate-700">
+                    <!-- Kepingan acak di luar bingkai akan digenerate oleh JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Menang (Pengganti alert) -->
+    <div id="winModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-emerald-400/70 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl transform transition-all">
+            <div class="text-5xl mb-3">🏆✨</div>
+            <h2 id="winTitle" class="font-space text-2xl font-bold text-emerald-300 mb-2">LEVEL SELESAI!</h2>
+            <p id="winSubtitle" class="text-slate-300 text-sm mb-5">Kamu berhasil menyusun puzzle galaksi Bimasakti dengan sempurna.</p>
+            
+            <div class="grid grid-cols-2 gap-3 bg-slate-800/80 rounded-2xl p-3 mb-6 border border-slate-700">
+                <div>
+                    <div class="text-xs text-slate-400">Total Langkah</div>
+                    <div id="winMoves" class="font-space text-xl font-bold text-cyan-300">0</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400">Sisa Waktu</div>
+                    <div id="winTime" class="font-space text-xl font-bold text-purple-300">00:00</div>
+                </div>
+            </div>
+
+            <button id="nextLevelBtn" class="btn-space w-full py-3 rounded-xl font-bold text-white text-base mb-2.5">
+                Level Berikutnya 🚀
+            </button>
+            <button id="playAgainBtn" class="w-full py-2.5 rounded-xl font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm transition">
+                Ulangi Level Ini
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Waktu Habis (Game Over) -->
+    <div id="loseModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-rose-500/80 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl transform transition-all">
+            <div class="text-5xl mb-3">⏰💥</div>
+            <h2 class="font-space text-2xl font-bold text-rose-400 mb-2">WAKTU HABIS!</h2>
+            <p class="text-slate-300 text-sm mb-6">Batas waktu 2 menit telah berakhir. Ayo coba susun ulang Galaksi Bimasakti ini!</p>
+            <button id="retryBtn" class="w-full py-3 rounded-xl font-bold text-white text-base bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 shadow-lg transition">
+                Coba Lagi 🔄
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Pesan Singkat (Toast / Notifikasi) -->
+    <div id="toastMsg" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-800/95 border border-cyan-400/60 text-cyan-200 px-5 py-2.5 rounded-full text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+        Pesan
+    </div>
+
+    <script>
+        /**
+         * Inisialisasi variabel permainan & state
+         */
+        const GRID_SIZE = 3; // 3x3 Jigsaw
+        const TOTAL_PIECES = GRID_SIZE * GRID_SIZE;
+        const MAX_LEVEL = 10;
+        const COUNTDOWN_SECONDS = 120; // 2 menit
+        
+        let currentLevel = 1;
+        let boardState = []; // Array 9 slot di dalam bingkai (null jika kosong, atau indeks kepingan 0-8)
+        let trayPieces = []; // Array kepingan yang masih berada di luar bingkai
+        let selectedSource = null; // { type: 'tray' | 'board', index: number }
+        let draggedSource = null;  // { type: 'tray' | 'board', index: number }
+        let moveCount = 0;
+        let timerInterval = null;
+        let timeLeft = COUNTDOWN_SECONDS;
+        let gameStarted = false;
+        let isWon = false;
+        let isGameOver = false;
+        let soundEnabled = true;
+
+        // Daftar nama 10 variasi pemandangan Galaksi Bimasakti
+        const MILKY_WAY_LEVELS = [
+            "Pusat Bimasakti",
+            "Lengan Orion",
+            "Sabuk Debu Kosmik",
+            "Nebula Laguna",
+            "Lengan Perseus",
+            "Gugus Bintang Omega",
+            "Cakram Galaksi Emas",
+            "Sagitarius A* (Lubang Hitam)",
+            "Nebula Elang Bimasakti",
+            "Fajar Galaksi Utama"
+        ];
+
+        // Elemen DOM
+        const puzzleBoard = document.getElementById('puzzleBoard');
+        const piecesTray = document.getElementById('piecesTray');
+        const remainingCountEl = document.getElementById('remainingCount');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const levelDisplayEl = document.getElementById('levelDisplay');
+        const moveCountEl = document.getElementById('moveCount');
+        const timerDisplayEl = document.getElementById('timerDisplay');
+        const levelSelect = document.getElementById('levelSelect');
+        const shuffleBtn = document.getElementById('shuffleBtn');
+        const hintBtn = document.getElementById('hintBtn');
+        const soundToggle = document.getElementById('soundToggle');
+        const winModal = document.getElementById('winModal');
+        const winTitleEl = document.getElementById('winTitle');
+        const winSubtitleEl = document.getElementById('winSubtitle');
+        const winMovesEl = document.getElementById('winMoves');
+        const winTimeEl = document.getElementById('winTime');
+        const nextLevelBtn = document.getElementById('nextLevelBtn');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+        const loseModal = document.getElementById('loseModal');
+        const retryBtn = document.getElementById('retryBtn');
+        const toastMsg = document.getElementById('toastMsg');
+
+        // Isi dropdown Level 1 - 10
+        for (let i = 1; i <= MAX_LEVEL; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = `Lv ${i}: ${MILKY_WAY_LEVELS[i - 1]}`;
+            levelSelect.appendChild(opt);
+        }
+
+        // Canvas sumber gambar beresolusi tinggi (600x600)
+        const sourceCanvas = document.createElement('canvas');
+        sourceCanvas.width = 600;
+        sourceCanvas.height = 600;
+
+        /**
+         * Membuat elemen canvas untuk satu kepingan gambar
+         */
+        function createPieceCanvas(pieceIndex, sourceType, sourceIndex, isSmall = false) {
+            const pieceSize = sourceCanvas.width / GRID_SIZE;
+            const pieceCanvas = document.createElement('canvas');
+            pieceCanvas.width = pieceSize;
+            pieceCanvas.height = pieceSize;
+            pieceCanvas.className = isSmall
+                ? 'puzzle-piece !w-16 !h-16 sm:!w-[74px] sm:!h-[74px] border border-slate-600 shadow-md flex-shrink-0'
+                : 'puzzle-piece';
+            pieceCanvas.draggable = true;
+
+            if (sourceType === 'board' && pieceIndex === sourceIndex) {
+                pieceCanvas.classList.add('correct');
+            }
+            if (selectedSource && selectedSource.type === sourceType && selectedSource.index === sourceIndex) {
+                pieceCanvas.classList.add('selected');
+            }
+
+            const sx = (pieceIndex % GRID_SIZE) * pieceSize;
+            const sy = Math.floor(pieceIndex / GRID_SIZE) * pieceSize;
+            const ctx = pieceCanvas.getContext('2d');
+            ctx.drawImage(sourceCanvas, sx, sy, pieceSize, pieceSize, 0, 0, pieceSize, pieceSize);
+
+            // Event klik / ketuk
+            pieceCanvas.addEventListener('click', (e) => {
+                e.stopPropagation();
+                handlePieceClick(sourceType, sourceIndex);
+            });
+
+            // Event Drag & Drop
+            pieceCanvas.addEventListener('dragstart', (e) => {
+                if (isWon || isGameOver) {
+                    e.preventDefault();
+                    return;
+                }
+                draggedSource = { type: sourceType, index: sourceIndex };
+                e.dataTransfer.setData('text/plain', JSON.stringify(draggedSource));
+                playSound('select');
+            });
+
+            pieceCanvas.addEventListener('dragend', () => {
+                draggedSource = null;
+                document.querySelectorAll('.puzzle-slot').forEach(s => s.classList.remove('highlight'));
+                piecesTray.classList.remove('border-cyan-400', 'bg-cyan-950/20');
+            });
+
+            return pieceCanvas;
+        }
+
+        /**
+         * Merender papan bingkai 3x3 dan wadah kepingan di luar bingkai
+         */
+        function renderBoard() {
+            puzzleBoard.innerHTML = '';
+            puzzleBoard.classList.remove('board-win');
+
+            for (let slotIndex = 0; slotIndex < TOTAL_PIECES; slotIndex++) {
+                const pieceIndex = boardState[slotIndex];
+
+                const slot = document.createElement('div');
+                slot.className = 'puzzle-slot flex items-center justify-center';
+                slot.dataset.slot = slotIndex;
+
+                // Highlight jika slot kosong diklik saat ada kepingan yang sedang dipilih
+                slot.addEventListener('click', () => handleSlotClick(slotIndex));
+
+                // Drag & Drop events pada slot bingkai
+                slot.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    slot.classList.add('highlight');
+                });
+                slot.addEventListener('dragleave', () => {
+                    slot.classList.remove('highlight');
+                });
+                slot.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    slot.classList.remove('highlight');
+                    if (draggedSource) {
+                        movePieceToBoard(draggedSource, slotIndex);
+                        draggedSource = null;
+                    }
+                });
+
+                if (pieceIndex !== null) {
+                    const pieceCanvas = createPieceCanvas(pieceIndex, 'board', slotIndex, false);
+                    slot.appendChild(pieceCanvas);
+                } else {
+                    // Nomor slot samar sebagai penanda kotak kosong
+                    const numLabel = document.createElement('span');
+                    numLabel.className = 'text-slate-600/60 font-space text-lg select-none pointer-events-none';
+                    numLabel.textContent = slotIndex + 1;
+                    slot.appendChild(numLabel);
+                }
+
+                puzzleBoard.appendChild(slot);
+            }
+
+            // Render wadah kepingan di luar bingkai (tray)
+            piecesTray.innerHTML = '';
+            remainingCountEl.textContent = `${trayPieces.length} tersisa`;
+
+            if (trayPieces.length === 0) {
+                const emptyText = document.createElement('span');
+                emptyText.className = 'text-xs text-emerald-400/80 font-medium py-4';
+                emptyText.textContent = 'Semua kepingan sudah dimasukkan ke bingkai!';
+                piecesTray.appendChild(emptyText);
+            } else {
+                trayPieces.forEach((pieceIndex, trayIdx) => {
+                    const pieceCanvas = createPieceCanvas(pieceIndex, 'tray', trayIdx, true);
+                    piecesTray.appendChild(pieceCanvas);
+                });
+            }
+        }
+
+        // Mengizinkan kepingan dari bingkai ditarik kembali ke wadah luar
+        piecesTray.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            piecesTray.classList.add('border-cyan-400', 'bg-cyan-950/20');
+        });
+        piecesTray.addEventListener('dragleave', () => {
+            piecesTray.classList.remove('border-cyan-400', 'bg-cyan-950/20');
+        });
+        piecesTray.addEventListener('drop', (e) => {
+            e.preventDefault();
+            piecesTray.classList.remove('border-cyan-400', 'bg-cyan-950/20');
+            if (draggedSource && draggedSource.type === 'board') {
+                movePieceToTray(draggedSource.index);
+                draggedSource = null;
+            }
+        });
+        piecesTray.addEventListener('click', () => {
+            if (selectedSource && selectedSource.type === 'board') {
+                movePieceToTray(selectedSource.index);
+                selectedSource = null;
+            }
+        });
+
+        /**
+         * Logika klik / ketuk kepingan (baik di wadah luar maupun di dalam bingkai)
+         */
+        function handlePieceClick(sourceType, sourceIndex) {
+            if (isWon || isGameOver) return;
+
+            if (!selectedSource) {
+                selectedSource = { type: sourceType, index: sourceIndex };
+                playSound('select');
+                renderBoard();
+            } else if (selectedSource.type === sourceType && selectedSource.index === sourceIndex) {
+                selectedSource = null;
+                renderBoard();
+            } else if (sourceType === 'board') {
+                movePieceToBoard(selectedSource, sourceIndex);
+                selectedSource = null;
+            } else {
+                // Ganti pilihan ke kepingan tray lainnya
+                selectedSource = { type: sourceType, index: sourceIndex };
+                playSound('select');
+                renderBoard();
+            }
+        }
+
+        /**
+         * Logika klik slot kosong di dalam bingkai
+         */
+        function handleSlotClick(slotIndex) {
+            if (isWon || isGameOver || !selectedSource) return;
+            movePieceToBoard(selectedSource, slotIndex);
+            selectedSource = null;
+        }
+
+        /**
+         * Memindahkan kepingan dari wadah luar (tray) atau dari slot bingkai lain ke targetSlot
+         */
+        function movePieceToBoard(source, targetSlot) {
+            if (isWon || isGameOver) return;
+            if (!gameStarted) {
+                startTimer();
+                gameStarted = true;
+            }
+
+            if (source.type === 'tray') {
+                const pieceToPlace = trayPieces[source.index];
+                const existingPiece = boardState[targetSlot];
+
+                // Tempatkan kepingan baru ke bingkai
+                boardState[targetSlot] = pieceToPlace;
+                trayPieces.splice(source.index, 1);
+
+                // Jika di slot tujuan sudah ada kepingan, kembalikan ke tray
+                if (existingPiece !== null) {
+                    trayPieces.push(existingPiece);
+                }
+            } else if (source.type === 'board') {
+                if (source.index === targetSlot) return;
+                const temp = boardState[source.index];
+                boardState[source.index] = boardState[targetSlot];
+                boardState[targetSlot] = temp;
+            }
+
+            moveCount++;
+            moveCountEl.textContent = moveCount;
+
+            if (boardState[targetSlot] === targetSlot) {
+                playSound('correct');
+            } else {
+                playSound('swap');
+            }
+
+            renderBoard();
+            checkWin();
+        }
+
+        /**
+         * Mengembalikan kepingan dari bingkai ke wadah luar (tray)
+         */
+        function movePieceToTray(boardSlotIndex) {
+            if (isWon || isGameOver || boardState[boardSlotIndex] === null) return;
+            trayPieces.push(boardState[boardSlotIndex]);
+            boardState[boardSlotIndex] = null;
+            playSound('swap');
+            renderBoard();
+        }
+
+        /**
+         * Mengacak semua kepingan dan menaruhnya di luar bingkai (tray)
+         */
+        function shufflePieces() {
+            boardState = Array(TOTAL_PIECES).fill(null);
+            trayPieces = Array.from({ length: TOTAL_PIECES }, (_, i) => i);
+
+            // Algoritma Fisher-Yates untuk mengacak urutan di tray
+            for (let i = trayPieces.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [trayPieces[i], trayPieces[j]] = [trayPieces[j], trayPieces[i]];
+            }
+
+            resetStats();
+            renderBoard();
+        }
+
+        function isPuzzleSolved() {
+            return boardState.every((piece, index) => piece === index);
+        }
+
+        function checkWin() {
+            if (isPuzzleSolved()) {
+                isWon = true;
+                stopTimer();
+                timerDisplayEl.classList.remove('timer-danger');
+                puzzleBoard.classList.add('board-win');
+                playSound('win');
+
+                winMovesEl.textContent = moveCount;
+                winTimeEl.textContent = formatTime(timeLeft);
+
+                if (currentLevel >= MAX_LEVEL) {
+                    winTitleEl.textContent = "SEMUA LEVEL TAMAT!";
+                    winSubtitleEl.textContent = "Luar biasa! Kamu telah menaklukkan seluruh 10 level Galaksi Bimasakti.";
+                    nextLevelBtn.classList.add('hidden');
+                } else {
+                    winTitleEl.textContent = `LEVEL ${currentLevel} SELESAI!`;
+                    winSubtitleEl.textContent = `Siap melanjutkan ke Level ${currentLevel + 1}: ${MILKY_WAY_LEVELS[currentLevel]}?`;
+                    nextLevelBtn.classList.remove('hidden');
+                }
+
+                setTimeout(() => {
+                    winModal.classList.remove('hidden');
+                    winModal.classList.add('flex');
+                }, 400);
+            }
+        }
+
+        /**
+         * Tombol bantuan: mengambil 1 kepingan (dari tray atau posisi salah) lalu menaruhnya di posisi yang benar
+         */
+        function giveHint() {
+            if (isWon || isGameOver) return;
+
+            const wrongSlot = boardState.findIndex((piece, idx) => piece !== idx);
+            if (wrongSlot === -1) return;
+
+            const trayIdx = trayPieces.indexOf(wrongSlot);
+            if (trayIdx !== -1) {
+                movePieceToBoard({ type: 'tray', index: trayIdx }, wrongSlot);
+            } else {
+                const boardIdx = boardState.indexOf(wrongSlot);
+                if (boardIdx !== -1) {
+                    movePieceToBoard({ type: 'board', index: boardIdx }, wrongSlot);
+                }
+            }
+            showToast('1 kepingan berhasil dipasang di posisi yang benar!');
+        }
+
+        /**
+         * Efek suara menggunakan Tone.js (termasuk alarm mendebarkan saat <= 30 detik)
+         */
+        async function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                await Tone.start();
+
+                if (type === 'alarm') {
+                    // Alarm mendebarkan: kombinasi nada rendah berdetak & sirene tinggi tegang
+                    const now = Tone.now();
+                    const bass = new Tone.MembraneSynth().toDestination();
+                    bass.triggerAttackRelease('C2', '8n', now);
+                    bass.triggerAttackRelease('C2', '8n', now + 0.18);
+
+                    const siren = new Tone.Synth({
+                        oscillator: { type: 'sawtooth' },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.1, release: 0.15 }
+                    }).toDestination();
+                    siren.volume.value = -10;
+                    siren.triggerAttackRelease('A5', '16n', now);
+                    siren.triggerAttackRelease('Eb5', '16n', now + 0.18);
+                    return;
+                }
+
+                if (type === 'lose') {
+                    const now = Tone.now();
+                    const synth = new Tone.Synth({ oscillator: { type: 'sawtooth' } }).toDestination();
+                    synth.volume.value = -6;
+                    synth.triggerAttackRelease('G3', '8n', now);
+                    synth.triggerAttackRelease('F#3', '8n', now + 0.2);
+                    synth.triggerAttackRelease('F3', '4n', now + 0.4);
+                    synth.triggerAttackRelease('C3', '2n', now + 0.65);
+                    return;
+                }
+
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.2 }
+                }).toDestination();
+
+                if (type === 'swap') {
+                    synth.triggerAttackRelease('C5', '16n');
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease('E5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('G5', '16n'), 70);
+                } else if (type === 'win') {
+                    const now = Tone.now();
+                    synth.triggerAttackRelease('C5', '8n', now);
+                    synth.triggerAttackRelease('E5', '8n', now + 0.12);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.24);
+                    synth.triggerAttackRelease('C6', '4n', now + 0.36);
+                } else if (type === 'select') {
+                    synth.triggerAttackRelease('A4', '32n');
+                }
+            } catch (e) {
+                console.warn('Audio error:', e);
+            }
+        }
+
+        /**
+         * Menggambar 10 variasi ilustrasi Galaksi Bimasakti secara prosedural
+         * sesuai nomor level (1 - 10).
+         */
+        function drawUniverseArtwork(level) {
+            const ctx = sourceCanvas.getContext('2d');
+            const w = sourceCanvas.width;
+            const h = sourceCanvas.height;
+
+            // Palet warna Galaksi Bimasakti untuk 10 level berbeda
+            const palettes = [
+                { bg1: '#050816', bg2: '#1e1b4b', core: '#fef08a', mid: '#f472b6', arm: '#38bdf8', angle: -0.5 },
+                { bg1: '#020617', bg2: '#0f172a', core: '#bae6fd', mid: '#818cf8', arm: '#2dd4bf', angle: 0.4 },
+                { bg1: '#090212', bg2: '#3b0764', core: '#fed7aa', mid: '#fb7185', arm: '#a855f7', angle: -0.2 },
+                { bg1: '#040d14', bg2: '#115e59', core: '#fef9c3', mid: '#34d399', arm: '#60a5fa', angle: 0.65 },
+                { bg1: '#0b0417', bg2: '#312e81', core: '#fde047', mid: '#c084fc', arm: '#38bdf8', angle: -0.7 },
+                { bg1: '#060913', bg2: '#1e293b', core: '#e0f2fe', mid: '#60a5fa', arm: '#f472b6', angle: 0.15 },
+                { bg1: '#120804', bg2: '#451a03', core: '#fef08a', mid: '#f59e0b', arm: '#a78bfa', angle: -0.45 },
+                { bg1: '#000000', bg2: '#1e1b4b', core: '#020617', mid: '#fb923c', arm: '#f43f5e', angle: 0.0, blackHole: true },
+                { bg1: '#060411', bg2: '#4c1d95', core: '#99f6e4', mid: '#e879f9', arm: '#38bdf8', angle: 0.8 },
+                { bg1: '#030712', bg2: '#172554', core: '#ffffff', mid: '#facc15', arm: '#ec4899', angle: -0.35 }
+            ];
+            const p = palettes[(level - 1) % palettes.length];
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Latar belakang luar angkasa dalam
+            const bgGrad = ctx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, 460);
+            bgGrad.addColorStop(0, p.bg2);
+            bgGrad.addColorStop(1, p.bg1);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Pita diagonal / Spiral Galaksi Bimasakti
+            ctx.save();
+            ctx.translate(w / 2, h / 2);
+            ctx.rotate(p.angle);
+
+            // Cahaya lengan spiral / pita galaksi
+            for (let i = 0; i < 6; i++) {
+                const offset = (i - 2.5) * 38;
+                const nebGrad = ctx.createRadialGradient(offset * 1.4, Math.sin(i + level) * 30, 15, offset, 0, 220);
+                nebGrad.addColorStop(0, i % 2 === 0 ? p.mid + 'aa' : p.arm + '99');
+                nebGrad.addColorStop(0.5, i % 2 === 0 ? p.arm + '44' : p.mid + '33');
+                nebGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = nebGrad;
+                ctx.beginPath();
+                ctx.ellipse(offset * 0.6, 0, 320, 110 + (i % 3) * 20, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Taburan bintang padat di sepanjang pita Bimasakti
+            for (let i = 0; i < 260; i++) {
+                const bx = (Math.random() - 0.5) * 580;
+                const spread = 130 * (1 - Math.abs(bx) / 380);
+                const by = (Math.random() - 0.5) * Math.max(30, spread);
+                const r = Math.random() * 2.1 + 0.4;
+                ctx.beginPath();
+                ctx.arc(bx, by, r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.85 + 0.15})`;
+                ctx.fill();
+            }
+
+            // Inti Galaksi / Lubang Hitam (Level 8)
+            if (p.blackHole) {
+                const ring = ctx.createRadialGradient(0, 0, 52, 0, 0, 145);
+                ring.addColorStop(0, '#fef08a');
+                ring.addColorStop(0.3, p.mid);
+                ring.addColorStop(0.7, p.arm + '66');
+                ring.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = ring;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 190, 62, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(0, 0, 56, 0, Math.PI * 2);
+                ctx.fillStyle = '#000000';
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#fde047';
+                ctx.stroke();
+            } else {
+                const coreGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, 150);
+                coreGrad.addColorStop(0, '#ffffff');
+                coreGrad.addColorStop(0.25, p.core);
+                coreGrad.addColorStop(0.6, p.mid + '88');
+                coreGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = coreGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, 160, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Sabuk debu kosmik gelap
+            ctx.strokeStyle = 'rgba(5, 8, 22, 0.45)';
+            ctx.lineWidth = 18;
+            ctx.beginPath();
+            ctx.moveTo(-300, -10);
+            ctx.bezierCurveTo(-100, 45, 100, -45, 300, 15);
+            ctx.stroke();
+
+            ctx.restore();
+
+            // Bintang latar belakang acak di seluruh canvas
+            drawStars(ctx, w, h, 180);
+
+            // Salin ke canvas pratinjau
+            const pCtx = previewCanvas.getContext('2d');
+            pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+            pCtx.drawImage(sourceCanvas, 0, 0, previewCanvas.width, previewCanvas.height);
+        }
+
+        // Helper untuk menggambar bintang acak
+        function drawStars(ctx, w, h, count) {
+            for (let i = 0; i < count; i++) {
+                const x = Math.random() * w;
+                const y = Math.random() * h;
+                const r = Math.random() * 2.2 + 0.5;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.8 + 0.2})`;
+                ctx.fill();
+            }
+        }
+
+        /**
+         * Pengatur waktu mundur (Countdown 2 Menit)
+         */
+        function startTimer() {
+            stopTimer();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplayEl.textContent = formatTime(timeLeft);
+
+                if (timeLeft <= 30 && timeLeft > 0) {
+                    timerDisplayEl.classList.add('timer-danger');
+                    playSound('alarm');
+                    if (timeLeft === 30) {
+                        showToast('⚠️ Peringatan! Waktu tersisa 30 detik!');
+                    }
+                }
+
+                if (timeLeft <= 0) {
+                    timeLeft = 0;
+                    timerDisplayEl.textContent = '00:00';
+                    timerDisplayEl.classList.remove('timer-danger');
+                    stopTimer();
+                    isGameOver = true;
+                    playSound('lose');
+                    loseModal.classList.remove('hidden');
+                    loseModal.classList.add('flex');
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function formatTime(sec) {
+            const safeSec = Math.max(0, sec);
+            const m = Math.floor(safeSec / 60).toString().padStart(2, '0');
+            const s = (safeSec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function resetStats() {
+            stopTimer();
+            timeLeft = COUNTDOWN_SECONDS;
+            moveCount = 0;
+            gameStarted = false;
+            isWon = false;
+            isGameOver = false;
+            selectedSource = null;
+            draggedSource = null;
+            levelDisplayEl.textContent = `${currentLevel}/${MAX_LEVEL}`;
+            levelSelect.value = currentLevel;
+            moveCountEl.textContent = '0';
+            timerDisplayEl.textContent = formatTime(COUNTDOWN_SECONDS);
+            timerDisplayEl.classList.remove('timer-danger');
+            winModal.classList.add('hidden');
+            winModal.classList.remove('flex');
+            loseModal.classList.add('hidden');
+            loseModal.classList.remove('flex');
+        }
+
+        function showToast(text) {
+            toastMsg.textContent = text;
+            toastMsg.classList.remove('opacity-0');
+            setTimeout(() => {
+                toastMsg.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        // Event Listeners Tombol & Kontrol
+        levelSelect.addEventListener('change', (e) => {
+            currentLevel = parseInt(e.target.value, 10);
+            drawUniverseArtwork(currentLevel);
+            shufflePieces();
+            showToast(`Level ${currentLevel}: ${MILKY_WAY_LEVELS[currentLevel - 1]}`);
+        });
+
+        shuffleBtn.addEventListener('click', () => {
+            shufflePieces();
+            showToast('Puzzle telah diacak ulang!');
+        });
+
+        hintBtn.addEventListener('click', giveHint);
+
+        nextLevelBtn.addEventListener('click', () => {
+            if (currentLevel < MAX_LEVEL) {
+                currentLevel++;
+                drawUniverseArtwork(currentLevel);
+                shufflePieces();
+                showToast(`Selamat datang di Level ${currentLevel}!`);
+            }
+        });
+
+        playAgainBtn.addEventListener('click', () => {
+            shufflePieces();
+        });
+
+        retryBtn.addEventListener('click', () => {
+            shufflePieces();
+        });
+
+        soundToggle.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
+            showToast(soundEnabled ? 'Suara diaktifkan' : 'Suara dimatikan');
+        });
+
+        // Mulai permainan saat halaman selesai dimuat
+        window.onload = function () {
+            drawUniverseArtwork(currentLevel);
+            shufflePieces();
+        };
+    </script>
+</body>
+</html>
