@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puzzle Angka Lucu 1-20!</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka untuk nuansa anak-anak yang bulat & ramah -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js untuk efek suara ceria tanpa file eksternal -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 45%, #fef9c3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #1e293b;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Animasi awan mengambang */
+        .cloud {
+            position: fixed;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 999px;
+            pointer-events: none;
+            z-index: 0;
+            animation: floatCloud 22s linear infinite;
+        }
+        @keyframes floatCloud {
+            0% { transform: translateX(-160px); }
+            100% { transform: translateX(calc(100vw + 160px)); }
+        }
+
+        /* Kartu / tombol angka lucu */
+        .num-card {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.14);
+            cursor: pointer;
+            position: relative;
+        }
+        .num-card:hover:not(.found) {
+            transform: translateY(-4px) scale(1.06);
+            box-shadow: 0 10px 0 rgba(0, 0, 0, 0.14);
+        }
+        .num-card:active:not(.found) {
+            transform: translateY(2px) scale(0.96);
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.14);
+        }
+
+        /* Animasi saat angka benar */
+        @keyframes popSuccess {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.22) rotate(6deg); }
+            100% { transform: scale(0.92); opacity: 0.45; }
+        }
+        .num-card.found {
+            animation: popSuccess 0.4s forwards;
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.08);
+            cursor: default;
+        }
+
+        /* Animasi goyang saat salah pilih */
+        @keyframes shakeWrong {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-7px) rotate(-4deg); }
+            50% { transform: translateX(7px) rotate(4deg); }
+            75% { transform: translateX(-5px) rotate(-2deg); }
+        }
+        .shake {
+            animation: shakeWrong 0.35s ease;
+        }
+
+        /* Animasi denyut untuk petunjuk angka target */
+        @keyframes hintPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.8), 0 6px 0 rgba(0,0,0,0.14); }
+            50% { transform: scale(1.12); box-shadow: 0 0 0 12px rgba(250, 204, 21, 0), 0 8px 0 rgba(0,0,0,0.14); }
+        }
+        .hint-glow {
+            animation: hintPulse 0.9s infinite;
+            outline: 4px solid #facc15;
+            z-index: 10;
+        }
+
+        .btn-pill {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-pill:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        /* Variasi bentuk kartu per level */
+        .shape-circle { border-radius: 9999px; }
+        .shape-rounded { border-radius: 1.5rem; }
+        .shape-diamond { border-radius: 0.75rem; transform: rotate(3deg); }
+        .shape-leaf { border-radius: 2rem 0.45rem 2rem 0.45rem; }
+        .shape-pill { border-radius: 1.75rem 1.75rem 0.5rem 0.5rem; }
+
+        .modal-backdrop {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-5">
+
+    <!-- Dekorasi Awan Lucu -->
+    <div class="cloud w-28 h-10 top-8 left-0" style="animation-duration: 28s;"></div>
+    <div class="cloud w-36 h-12 top-28 left-1/3" style="animation-duration: 34s; animation-delay: -10s;"></div>
+    <div class="cloud w-24 h-8 bottom-16 left-0" style="animation-duration: 24s; animation-delay: -5s;"></div>
+
+    <!-- Kontainer Utama -->
+    <div class="relative z-10 w-full max-w-2xl flex flex-col items-center">
+
+        <!-- Header -->
+        <header class="text-center mb-3">
+            <h1 class="text-3xl sm:text-4xl font-bold text-pink-600 drop-shadow-sm">
+                🎈 Puzzle Angka 1–20 🌈
+            </h1>
+            <p class="text-sky-900/80 text-sm sm:text-base mt-1 font-medium">
+                Cari dan tekan angka secara berurutan dari <b>1 sampai 20</b>!
+            </p>
+        </header>
+
+        <!-- Panel Info Target, Waktu, & Tombol -->
+        <div class="w-full bg-white/90 backdrop-blur border-4 border-sky-300 rounded-3xl px-4 py-3 mb-4 shadow-lg flex flex-wrap items-center justify-between gap-3">
+            <!-- Target Angka Berikutnya -->
+            <div class="flex items-center gap-3">
+                <div class="flex flex-col">
+                    <span class="text-[11px] uppercase tracking-wider text-purple-600 font-bold">Level</span>
+                    <select id="levelSelect" class="font-bold text-sm sm:text-base text-purple-700 bg-purple-50 border-2 border-purple-300 rounded-xl px-2 py-1 outline-none cursor-pointer">
+                        <option value="1">1: Balon</option>
+                        <option value="2">2: Kotak</option>
+                        <option value="3">3: Daun</option>
+                        <option value="4">4: Cupcake</option>
+                        <option value="5">5: Wajik</option>
+                    </select>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[11px] uppercase tracking-wider text-sky-600 font-bold">Cari Angka</span>
+                    <div id="targetBadge" class="bg-amber-400 text-amber-950 font-bold text-2xl sm:text-3xl px-4 py-0.5 rounded-2xl border-2 border-amber-500 shadow-inner min-w-[56px] text-center">
+                        1
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[11px] uppercase tracking-wider text-emerald-600 font-bold">Waktu</span>
+                    <span id="timerText" class="text-xl sm:text-2xl font-bold text-emerald-600">00:00</span>
+                </div>
+            </div>
+
+            <!-- Tombol Kontrol -->
+            <div class="flex items-center gap-2">
+                <button id="hintBtn" class="btn-pill bg-yellow-400 hover:bg-yellow-300 text-yellow-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-2xl flex items-center gap-1">
+                    💡 Petunjuk
+                </button>
+                <button id="restartBtn" class="btn-pill bg-pink-500 hover:bg-pink-400 text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-2xl flex items-center gap-1">
+                    🔄 Acak Lagi
+                </button>
+                <button id="soundBtn" title="Suara" class="btn-pill bg-sky-500 hover:bg-sky-400 text-white text-sm px-3 py-2 rounded-2xl">
+                    🔊
+                </button>
+            </div>
+        </div>
+
+        <!-- Bar Progress Lucu -->
+        <div class="w-full bg-white/70 border-2 border-sky-200 rounded-full h-5 mb-4 p-0.5 shadow-inner overflow-hidden">
+            <div id="progressBar" class="bg-gradient-to-r from-emerald-400 via-teal-400 to-sky-400 h-full rounded-full transition-all duration-300 flex items-center justify-end pr-2 text-[10px] font-bold text-white" style="width: 0%">
+            </div>
+        </div>
+
+        <!-- Papan Angka Acak 1 - 20 -->
+        <div id="board" class="w-full bg-white/75 backdrop-blur border-4 border-white rounded-3xl p-3 sm:p-5 shadow-xl grid grid-cols-4 sm:grid-cols-5 gap-2.5 sm:gap-3.5">
+            <!-- 20 tombol angka lucu akan digenerate oleh JavaScript -->
+        </div>
+
+        <!-- Pesan Semangat -->
+        <p id="statusText" class="mt-3 text-sm sm:text-base font-bold text-sky-900 text-center min-h-[26px]">
+            Ayo mulai! Tekan angka 1 dulu ya! 😊
+        </p>
+    </div>
+
+    <!-- Modal Menang (Konfeti / Perayaan) -->
+    <div id="winModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+        <div class="bg-white border-4 border-pink-400 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl">
+            <div class="text-6xl mb-2 animate-bounce">🎉🌟🥳</div>
+            <h2 class="text-3xl font-bold text-pink-600 mb-2">HEBAT SEKALI!</h2>
+            <p class="text-slate-600 text-base mb-5">
+                Kamu berhasil mengurutkan angka <b>1 sampai 20</b> dengan tepat!
+            </p>
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 mb-6">
+                <span class="text-xs uppercase tracking-wider text-amber-700 font-bold">Waktu Bermain</span>
+                <div id="finalTime" class="text-3xl font-bold text-amber-600">00:00</div>
+            </div>
+            <button id="nextLevelBtn" class="btn-pill w-full bg-gradient-to-r from-violet-500 to-fuchsia-500 hover:from-violet-400 hover:to-fuchsia-400 text-white font-bold text-lg py-3 rounded-2xl mb-2.5">
+                Level Berikutnya 🌟
+            </button>
+            <button id="playAgainBtn" class="btn-pill w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-base py-2.5 rounded-2xl">
+                Ulangi Level Ini 🔄
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 5 tema level dengan bentuk, latar belakang, dan emoji yang berbeda-beda
+        const LEVEL_THEMES = [
+            {
+                name: 'Balon Ceria',
+                shape: 'shape-circle',
+                bg: 'linear-gradient(180deg, #bae6fd 0%, #e0f2fe 45%, #fef9c3 100%)',
+                emojis: ['🎈', '🧸', '🍭', '⭐', '🐣', '🦋', '🍓', '🐳', '🌈', '🧁']
+            },
+            {
+                name: 'Kotak Mainan',
+                shape: 'shape-rounded',
+                bg: 'linear-gradient(180deg, #fed7aa 0%, #ffedd5 50%, #fef3c7 100%)',
+                emojis: ['🧩', '🚂', '🎨', '🥁', '🤖', '⚽', '🎯', '🎸', '🦖', '🚗']
+            },
+            {
+                name: 'Taman Ajaib',
+                shape: 'shape-leaf',
+                bg: 'linear-gradient(180deg, #bbf7d0 0%, #dcfce7 50%, #fef9c3 100%)',
+                emojis: ['🍃', '🌸', '🐸', '🐞', '🌻', '🐢', '🐝', '🍄', '🌷', '🐰']
+            },
+            {
+                name: 'Pesta Kue',
+                shape: 'shape-pill',
+                bg: 'linear-gradient(180deg, #fbcfe8 0%, #fce7f3 50%, #e0e7ff 100%)',
+                emojis: ['🧁', '🍩', '🍦', '🍪', '🍰', '🍫', '🍬', '🍓', '🍒', '🥞']
+            },
+            {
+                name: 'Luar Angkasa',
+                shape: 'shape-diamond',
+                bg: 'linear-gradient(180deg, #c7d2fe 0%, #e0e7ff 50%, #f5d0fe 100%)',
+                emojis: ['🚀', '🌙', '🌟', '🪐', '👽', '☄️', '🛸', '✨', '🌈', '🦄']
+            }
+        ];
+
+        // Warna-warni ceria untuk kartu angka 1-20
+        const CARD_STYLES = [
+            { bg: 'bg-rose-400', border: 'border-rose-500', text: 'text-white' },
+            { bg: 'bg-orange-400', border: 'border-orange-500', text: 'text-white' },
+            { bg: 'bg-amber-400', border: 'border-amber-500', text: 'text-amber-950' },
+            { bg: 'bg-lime-400', border: 'border-lime-500', text: 'text-lime-950' },
+            { bg: 'bg-emerald-400', border: 'border-emerald-500', text: 'text-white' },
+            { bg: 'bg-teal-400', border: 'border-teal-500', text: 'text-white' },
+            { bg: 'bg-sky-400', border: 'border-sky-500', text: 'text-white' },
+            { bg: 'bg-indigo-400', border: 'border-indigo-500', text: 'text-white' },
+            { bg: 'bg-violet-400', border: 'border-violet-500', text: 'text-white' },
+            { bg: 'bg-pink-400', border: 'border-pink-500', text: 'text-white' }
+        ];
+
+        const PRAISE_WORDS = ['Pintar! ✨', 'Bagus sekali! 🌟', 'Hebat! 👏', 'Keren! 🎉', 'Luar biasa! 💖'];
+
+        let currentLevel = 1;
+        let currentTarget = 1;
+        let timerInterval = null;
+        let secondsElapsed = 0;
+        let gameStarted = false;
+        let soundEnabled = true;
+
+        // Elemen DOM
+        const boardEl = document.getElementById('board');
+        const levelSelect = document.getElementById('levelSelect');
+        const targetBadge = document.getElementById('targetBadge');
+        const timerText = document.getElementById('timerText');
+        const progressBar = document.getElementById('progressBar');
+        const statusText = document.getElementById('statusText');
+        const winModal = document.getElementById('winModal');
+        const finalTimeEl = document.getElementById('finalTime');
+        const nextLevelBtn = document.getElementById('nextLevelBtn');
+        const soundBtn = document.getElementById('soundBtn');
+
+        // Helper efek suara ceria dengan Tone.js
+        async function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                await Tone.start();
+                const synth = new Tone.Synth({
+                    oscillator: { type: type === 'wrong' ? 'sawtooth' : 'triangle' }
+                }).toDestination();
+
+                if (type === 'correct') {
+                    // Nada naik semakin tinggi seiring angka bertambah
+                    const notes = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5'];
+                    const note = notes[(currentTarget - 1) % notes.length];
+                    synth.triggerAttackRelease(note, '16n');
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease('C3', '16n');
+                } else if (type === 'win') {
+                    const now = Tone.now();
+                    synth.triggerAttackRelease('C5', '8n', now);
+                    synth.triggerAttackRelease('E5', '8n', now + 0.12);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.24);
+                    synth.triggerAttackRelease('C6', '4n', now + 0.36);
+                }
+            } catch (e) {
+                console.warn('Audio error:', e);
+            }
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function startTimer() {
+            stopTimer();
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                timerText.textContent = formatTime(secondsElapsed);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        // Acak array 1 sampai 20 (Fisher-Yates Shuffle)
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Inisialisasi ulang permainan
+        function initGame() {
+            const theme = LEVEL_THEMES[currentLevel - 1];
+            document.body.style.background = theme.bg;
+            levelSelect.value = currentLevel;
+
+            currentTarget = 1;
+            secondsElapsed = 0;
+            gameStarted = false;
+            stopTimer();
+
+            targetBadge.textContent = currentTarget;
+            timerText.textContent = '00:00';
+            progressBar.style.width = '0%';
+            statusText.textContent = `Level ${currentLevel} (${theme.name})! Ayo tekan angka 1 dulu ya! 😊`;
+            statusText.className = 'mt-3 text-sm sm:text-base font-bold text-sky-900 text-center min-h-[26px]';
+            winModal.classList.add('hidden');
+            winModal.classList.remove('flex');
+
+            const numbers = shuffle(Array.from({ length: 20 }, (_, i) => i + 1));
+            boardEl.innerHTML = '';
+
+            numbers.forEach((num) => {
+                const style = CARD_STYLES[(num - 1) % CARD_STYLES.length];
+                const emoji = theme.emojis[(num - 1) % theme.emojis.length];
+                const btn = document.createElement('button');
+                btn.dataset.num = num;
+                btn.className = `num-card ${theme.shape} ${style.bg} ${style.border} ${style.text} border-2 aspect-square flex flex-col items-center justify-center p-1`;
+                btn.innerHTML = `
+                    <span class="text-base sm:text-xl leading-none mb-0.5">${emoji}</span>
+                    <span class="text-2xl sm:text-4xl font-bold leading-none drop-shadow-sm">${num}</span>
+                `;
+                btn.addEventListener('click', () => handleNumberClick(num, btn));
+                boardEl.appendChild(btn);
+            });
+        }
+
+        // Logika saat anak menekan salah satu angka
+        function handleNumberClick(num, btn) {
+            if (btn.classList.contains('found')) return;
+
+            if (!gameStarted) {
+                gameStarted = true;
+                startTimer();
+            }
+
+            if (num === currentTarget) {
+                // Hapus efek hint jika ada
+                btn.classList.remove('hint-glow');
+                btn.classList.add('found');
+                playSound('correct');
+
+                const pct = Math.round((currentTarget / 20) * 100);
+                progressBar.style.width = `${pct}%`;
+
+                if (currentTarget === 20) {
+                    stopTimer();
+                    playSound('win');
+                    finalTimeEl.textContent = formatTime(secondsElapsed);
+                    if (currentLevel >= 5) {
+                        statusText.textContent = 'Yey! Semua 5 level selesai! 🏆🎉';
+                        nextLevelBtn.classList.add('hidden');
+                    } else {
+                        statusText.textContent = `Yey! Level ${currentLevel} selesai! 🎉`;
+                        nextLevelBtn.classList.remove('hidden');
+                    }
+                    setTimeout(() => {
+                        winModal.classList.remove('hidden');
+                        winModal.classList.add('flex');
+                    }, 350);
+                } else {
+                    const praise = PRAISE_WORDS[Math.floor(Math.random() * PRAISE_WORDS.length)];
+                    currentTarget++;
+                    targetBadge.textContent = currentTarget;
+                    statusText.textContent = `${praise} Sekarang cari angka ${currentTarget} ya!`;
+                    statusText.className = 'mt-3 text-sm sm:text-base font-bold text-emerald-700 text-center min-h-[26px]';
+                }
+            } else {
+                // Salah pilih: goyangkan kartu & beri arahan lembut
+                playSound('wrong');
+                btn.classList.remove('shake');
+                void btn.offsetWidth; // pemicu ulang animasi CSS
+                btn.classList.add('shake');
+                statusText.textContent = `Ups, itu angka ${num}. Ayo cari angka ${currentTarget}! 🤗`;
+                statusText.className = 'mt-3 text-sm sm:text-base font-bold text-rose-600 text-center min-h-[26px]';
+            }
+        }
+
+        // Tombol Petunjuk: membuat angka target berkedip terang
+        document.getElementById('hintBtn').addEventListener('click', () => {
+            document.querySelectorAll('.num-card').forEach(el => el.classList.remove('hint-glow'));
+            const targetBtn = document.querySelector(`.num-card[data-num="${currentTarget}"]`);
+            if (targetBtn) {
+                targetBtn.classList.add('hint-glow');
+                statusText.textContent = `💡 Lihat angka ${currentTarget} yang berkedip kuning!`;
+                statusText.className = 'mt-3 text-sm sm:text-base font-bold text-amber-700 text-center min-h-[26px]';
+            }
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', initGame);
+        document.getElementById('playAgainBtn').addEventListener('click', initGame);
+
+        levelSelect.addEventListener('change', (e) => {
+            currentLevel = parseInt(e.target.value, 10);
+            initGame();
+        });
+
+        nextLevelBtn.addEventListener('click', () => {
+            if (currentLevel < 5) {
+                currentLevel++;
+            } else {
+                currentLevel = 1;
+            }
+            initGame();
+        });
+
+        soundBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        });
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
